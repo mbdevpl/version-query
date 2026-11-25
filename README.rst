@@ -489,7 +489,8 @@ Additionally, even if git repository is present, version-query may fail if repo 
 
 *   Shallow clones. This is typically seen in CI/CD pipelines which may in many cases clone repositories
     without git history. For example, in case of ``actions/checkout`` on GitHub/Forgejo actions,
-    please add ``fetch-depth: 0``.
+    please add ``fetch-depth: 0``. Without it, version-query can either fail to work at all,
+    or produce incorrect results.
 
     .. code:: yaml
 
