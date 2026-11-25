@@ -183,19 +183,16 @@ class GitRepoTests(boilerplates.git_repo_tests.GitRepoTests):
         self.git_commit_new_file()
         self.git_commit_new_file()
 
-    @unittest.skipUnless(os.environ.get('TEST_LONG') or os.environ.get('CI'), 'skipping long test')
-    def test_build_ingit_from_shallow_repo(self):
-        url = 'https://github.com/mbdevpl/ingit.git'
-        _LOG.info('cloning "%s"...', url)
-        self.git_clone('github', url)
-        version = predict_folder(self.repo_path, False)
-        self.assertIsInstance(version, Version)
-        _LOG.info('performing a shallow clone of the cloned repo')
-        with self.repo_clone(depth=1) as clone:
-            with self.assertRaises(ValueError):
-                predict_folder(pathlib.Path(clone.working_tree_dir), False)
-
     def test_query_shallow_repo(self):
+        self.prepare_valid_repo()
+        version = query_git_repo(self.repo_path, False)
+        _LOG.debug('queried dummy version: %s', version)
+        with self.repo_clone(depth=1) as clone:
+            self.assertEqual(len(list(clone.iter_commits())), 1)
+            with self.assertRaises(ValueError):
+                query_git_repo(pathlib.Path(clone.working_tree_dir), False)
+
+    def test_query_shallow_folder(self):
         self.prepare_valid_repo()
         version = query_folder(self.repo_path, False)
         _LOG.debug('queried dummy version: %s', version)
@@ -204,14 +201,23 @@ class GitRepoTests(boilerplates.git_repo_tests.GitRepoTests):
             with self.assertRaises(ValueError):
                 query_folder(pathlib.Path(clone.working_tree_dir), False)
 
-    def test_predict_shallow_repo(self):
+    def test_predict_shallow_folder(self):
         self.prepare_valid_repo()
         version = predict_folder(self.repo_path, False)
         _LOG.debug('predicted dummy version: %s', version)
         with self.repo_clone(depth=1) as clone:
             self.assertEqual(len(list(clone.iter_commits())), 1)
-            shallow_version = predict_folder(pathlib.Path(clone.working_tree_dir), False)
-            _LOG.debug('predicted shallow clone version: %s', shallow_version)
-            # git sha is the same, but shallow clone version is earlier
-            self.assertTupleEqual(shallow_version.local_to_tuple(), version.local_to_tuple())
-            self.assertLess(shallow_version, version)
+            with self.assertRaises(ValueError):
+                predict_folder(pathlib.Path(clone.working_tree_dir), False)
+
+    @unittest.skipUnless(os.environ.get('TEST_LONG') or os.environ.get('CI'), 'skipping long test')
+    def test_predict_shallow_clone_of_ingit(self):
+        url = 'https://github.com/mbdevpl/ingit.git'
+        _LOG.info('cloning "%s"...', url)
+        self.git_clone('github', url)
+        version = predict_folder(self.repo_path, False)
+        _LOG.debug('predicted version of "%s" clone: %s', url, version)
+        _LOG.info('performing a shallow clone of the cloned repo')
+        with self.repo_clone(depth=1) as clone:
+            with self.assertRaises(ValueError):
+                predict_folder(pathlib.Path(clone.working_tree_dir), False)
