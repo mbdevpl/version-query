@@ -58,6 +58,7 @@ def query_version_str() -> str:
 
 def predict_folder(path: pathlib.Path, search_parent_directories: bool = True) -> Version:
     """Predict version of code residing in a given folder."""
+    # pylint: disable = too-complex
     priority_cutoff = 2
     paths = [path] + (list(path.parents)[:priority_cutoff] if search_parent_directories else [])
     for pth in paths:

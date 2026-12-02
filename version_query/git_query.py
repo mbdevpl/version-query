@@ -1,5 +1,6 @@
 """Git repository version query tools."""
 
+import ast
 import datetime
 import logging
 import pathlib
@@ -10,6 +11,10 @@ import git
 from .version import Version
 
 _LOG = logging.getLogger(__name__)
+
+
+def _is_repo_shallow(repo: git.Repo) -> bool:
+    return ast.literal_eval(repo.git.rev_parse(is_shallow_repository=True).capitalize())
 
 
 def preprocess_git_version_tag(tag: str):
@@ -124,6 +129,10 @@ def _latest_git_version_tag(
             break
         return result
     if not current_version_tags:
+        if _is_repo_shallow(repo):
+            raise ValueError(
+                f'the given shallow repo {repo} has no version tags,'
+                ' fetch the full history to be able to use version-query')
         if assume_if_none:
             return commit, None, Version.from_str('0.1.0.dev0'), commit_distance
         raise ValueError(f'the given repo {repo} has no version tags')
@@ -135,7 +144,14 @@ def _latest_git_version_tag(
 def _upcoming_git_version_tag(repo: git.Repo, ignore_untracked_files: bool = True) -> t.Tuple[
         t.Optional[git.objects.Commit], t.Optional[git.TagReference], t.Optional[Version], int,
         bool]:
-    commit, tag, version, commit_distance = _latest_git_version_tag(repo, True)
+    try:
+        commit, tag, version, commit_distance = _latest_git_version_tag(repo, True)
+    except git.GitCommandError as err:
+        if not _is_repo_shallow(repo):
+            raise err
+        raise ValueError(
+            f'git command error occurred while looking for version tags in the shallow repo {repo},'
+            ' fetch the full history to be able to use version-query') from err
     is_repo_dirty = repo.is_dirty(untracked_files=not ignore_untracked_files)
     return commit, tag, version, commit_distance, is_repo_dirty
 
@@ -145,7 +161,14 @@ def query_git_repo(repo_path: pathlib.Path, search_parent_directories: bool = Tr
     _LOG.debug('looking for git repository in "%s"', repo_path)
     repo = git.Repo(str(repo_path), search_parent_directories=search_parent_directories)
     _LOG.debug('found git repository in "%s"', repo.working_dir)
-    version = _latest_git_version_tag(repo)[2]
+    try:
+        version = _latest_git_version_tag(repo)[2]
+    except git.GitCommandError as err:
+        if not _is_repo_shallow(repo):
+            raise err
+        raise ValueError(
+            f'git command error occurred while looking for version tags in the shallow repo {repo},'
+            ' fetch the full history to be able to use version-query') from err
     assert isinstance(version, Version), version
     return version
 
