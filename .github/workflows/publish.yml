@@ -20,7 +20,7 @@ jobs:
           python-version: '3.15'
       - run: uv sync --only-group publish
       - run: uv run -m build
-      - uses: softprops/action-gh-release@v3.0.4
+      - uses: softprops/action-gh-release@v3.0.5
         with:
           prerelease: ${{ contains(github.ref, '.dev') || contains(github.ref, 'rc') }}
           files: |
