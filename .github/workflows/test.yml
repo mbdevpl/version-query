@@ -21,8 +21,8 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python-version }}
-      - run: uv sync --only-group publish
-      - run: uv run -m build
+      - run: uv sync --frozen --only-group publish
+      - run: uv run --no-sync -m build
   test-unittest:
     name: unittest
     runs-on: ${{ matrix.os }}
@@ -37,7 +37,7 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python-version }}
-      - run: uv sync --group coverage
+      - run: uv sync --frozen --group coverage
       - run: git clone https://github.com/PyCQA/pycodestyle ../pycodestyle
       - if: matrix.os != 'windows-latest'
         run: |
@@ -65,11 +65,11 @@ jobs:
           python -m build
           cd -
       - if: matrix.os != 'windows-latest'
-        run: uv run -m pip install --no-deps jupyter==1.0.0  # example package that uses metadata.json
-      - run: uv run -m coverage run --branch --source . -m unittest -v
-      - run: uv run -m coverage run --append --branch --source . -m unittest -v test.test_version
+        run: uv run --no-sync -m pip install --no-deps jupyter==1.0.0  # example package that uses metadata.json
+      - run: uv run --no-sync -m coverage run --branch --source . -m unittest -v
+      - run: uv run --no-sync -m coverage run --append --branch --source . -m unittest -v test.test_version
         env:
           LOGGING_LEVEL: critical
-      - run: uv run -m coverage run --append --branch --source . -m pip install --no-build-isolation --no-binary ebrains-drive ebrains-drive==0.6.0
-      - run: uv run -m coverage report --show-missing
-      - run: uv run -m codecov --token ${{ secrets.CODECOV_TOKEN }}
+      - run: uv run --no-sync -m coverage run --append --branch --source . -m pip install --no-build-isolation --no-binary ebrains-drive ebrains-drive==0.6.0
+      - run: uv run --no-sync -m coverage report --show-missing
+      - run: uv run --no-sync -m codecov --token ${{ secrets.CODECOV_TOKEN }}
